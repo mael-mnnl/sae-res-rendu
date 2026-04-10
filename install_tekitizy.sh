@@ -154,7 +154,7 @@ sudo tee /var/www/html/index.html > /dev/null <<EOF
     <table>
       <tr><td>Hôte</td><td>raspb${RASPI_NUM}.univ-lr.fr</td></tr>
       <tr><td>Adresse IP</td><td>${RASPI_IP}</td></tr>
-      <tr><td>Serveur web</td><td>nginx + PHP-FPM 8.1</td></tr>
+      <tr><td>Serveur web</td><td>nginx + PHP-FPM 8.4</td></tr>
       <tr><td>Pages perso</td><td>~/public_html/</td></tr>
       <tr><td>OS</td><td>Ubuntu Server 25.10 (Raspberry Pi)</td></tr>
     </table>
@@ -251,7 +251,7 @@ sudo tee /www/public/index.html > /dev/null <<'EOF'
   <div class="stats">
     <div><div class="sv">3</div><div class="sl">Sites hébergés</div></div>
     <div><div class="sv">99.9%</div><div class="sl">Disponibilité</div></div>
-    <div><div class="sv">PHP 8.1</div><div class="sl">Stack moderne</div></div>
+    <div><div class="sv">PHP 8.4</div><div class="sl">Stack moderne</div></div>
   </div>
 
   <section class="features" id="services">
@@ -574,7 +574,7 @@ sudo tee /www/intranet/intranet.html > /dev/null <<'EOF'
       <div class="wh">Ressources</div>
       <div class="sr"><span class="sv">3</span><span class="ss2">Sites actifs</span></div>
       <div class="sr"><span class="sv">2025</span><span class="ss2">Port intranet</span></div>
-      <div class="sr"><span class="sv">PHP 8.1</span><span class="ss2">Moteur dynamique</span></div>
+      <div class="sr"><span class="sv">PHP 8.4</span><span class="ss2">Moteur dynamique</span></div>
     </div>
     <div class="w">
       <div class="wh">Services</div>
@@ -686,6 +686,18 @@ sudo mkdir -p /etc/nginx/auth
 echo "T&k!t!zY" | sudo htpasswd -i -c /etc/nginx/auth/.htpasswd_intranet intranet
 sudo chmod 640 /etc/nginx/auth/.htpasswd_intranet
 sudo chown root:www-data /etc/nginx/auth/.htpasswd_intranet
+
+# Créer le .htpasswd individuel pour chaque utilisateur existant (pages perso intranet)
+for user_home in /home/*/; do
+    login=$(basename "$user_home")
+    uid=$(id -u "$login" 2>/dev/null) || continue
+    [ "$uid" -lt 1000 ] && continue
+    sudo mkdir -p "$user_home/pages_personnelles"
+    sudo chown "$login:$login" "$user_home/pages_personnelles"
+    echo "$login" | sudo htpasswd -i -c "$user_home/.htpasswd" "$login"
+    sudo chown "$login:www-data" "$user_home/.htpasswd"
+    sudo chmod 640 "$user_home/.htpasswd"
+done
 
 # ─────────────────────────────────────────────
 # 5. Configuration Nginx - Server Blocks
